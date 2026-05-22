@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sabor y Gramática - A2 Colombian Food Adventure</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Lilita One for playful headers, Inter for readable UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle, #fef9c3 0%, #fef3c7 100%);
+        }
+        .font-game {
+            font-family: 'Lilita One', cursive;
+        }
+        /* Custom animations for game events */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        @keyframes pop {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        /* Confetti piece styling */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            z-index: 100;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to {
+                transform: translateY(105vh) rotate(360deg);
+            }
+        }
+        /* Drag-and-drop visual styles */
+        .drag-over {
+            transform: scale(1.05);
+            border-color: #3b82f6 !important;
+            background-color: #eff6ff !important;
+            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4);
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between overflow-x-hidden select-none">
+
+    <script>
+        // Web Audio API Sound Synthesizer (No external links)
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function playSound(type) {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new AudioContext();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'success') {
+                    // Upward cheerful arpeggio
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(600, now + 0.15);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'error') {
+                    // Low disappointing buzz
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'victory') {
+                    // Fanfare
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554, now + 0.1);
+                    osc.frequency.setValueAtTime(659, now + 0.2);
+                    osc.frequency.setValueAtTime(880, now + 0.3);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                } else if (type === 'click') {
+                    // Soft pop
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(350, now);
+                    osc.frequency.exponentialRampToValueAtTime(1000, now + 0.04);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                }
+            } catch (e) {
+                console.log("Audio couldn't play: ", e);
+            }
+        }
+    </script>
+
+    <!-- Header/Navigation Bar -->
+    <header class="bg-gradient-to-r from-yellow-400 via-blue-500 to-red-500 p-3 text-white shadow-md relative z-10">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="text-3xl animate-bounce">🇨🇴</span>
+                <div>
+                    <h1 class="font-game text-xl md:text-2xl tracking-wide drop-shadow-md">SABOR Y GRAMÁTICA</h1>
+                    <p class="text-[11px] font-bold uppercase tracking-wider opacity-90">A2 English • Food Edition</p>
+                </div>
+            </div>
+            <!-- Scoreboard -->
+            <div class="flex items-center space-x-3">
+                <div class="bg-black/30 px-3 py-1 rounded-full flex items-center space-x-1.5 border border-white/20">
+                    <span class="text-yellow-300 font-bold text-sm">⭐</span>
+                    <span id="score-text" class="font-game text-sm md:text-base tracking-wider">000</span>
+                </div>
+                <div class="bg-black/30 px-3 py-1 rounded-full flex items-center space-x-1 border border-white/20">
+                    <span class="text-red-400 font-bold text-sm">❤️</span>
+                    <div id="hearts-container" class="flex space-x-0.5 text-xs md:text-sm">
+                        <span>❤️</span><span>❤️</span><span>❤️</span>
+                    </div>
+                </div>
+                <button onclick="toggleAudio()" id="audio-btn" class="p-1.5 rounded-full bg-white/20 hover:bg-white/40 transition text-sm">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Quick Grammar Helper Button & Dialog -->
+    <div class="max-w-5xl w-full mx-auto px-4 mt-3 flex justify-end">
+        <button onclick="toggleGrammarHelper()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-game text-xs md:text-sm py-2 px-4 rounded-xl shadow-md transition flex items-center space-x-1.5 active:scale-95 animate-pulse">
+            <span>📖</span> <span>GRAMMAR HELPER</span>
+        </button>
+    </div>
+
+    <!-- MAIN GAME CONTAINER -->
+    <main class="flex-grow flex items-center justify-center p-4 max-w-5xl w-full mx-auto relative z-10">
+        
+        <!-- Welcome Screen -->
+        <div id="screen-welcome" class="bg-white/95 rounded-3xl p-6 md:p-8 shadow-2xl border-4 border-yellow-400 max-w-lg w-full text-center animate-pop">
+            <!-- Chef Chigüiro Avatar Box -->
+            <div class="relative w-36 h-36 mx-auto mb-4 bg-gradient-to-tr from-yellow-100 to-amber-200 rounded-full border-4 border-blue-500 flex items-center justify-center shadow-lg">
+                <!-- Chucho the Chigüiro Mascot -->
+                <svg class="w-28 h-28 animate-float" viewBox="0 0 100 100">
+                    <!-- Chef Hat -->
+                    <path d="M 35,28 C 30,15 45,8 50,15 C 55,8 70,15 65,28 Z" fill="#ffffff" stroke="#333" stroke-width="2.5"/>
+                    <rect x="38" y="25" width="24" height="8" rx="2" fill="#ffffff" stroke="#333" stroke-width="2.5"/>
+                    <!-- Chigüiro Ears -->
+                    <ellipse cx="28" cy="42" rx="7" ry="5" fill="#a16207" stroke="#333" stroke-width="2.5" />
+                    <ellipse cx="28" cy="42" rx="4" ry="3" fill="#fda4af" />
+                    <ellipse cx="72" cy="42" rx="7" ry="5" fill="#a16207" stroke="#333" stroke-width="2.5" />
+                    <ellipse cx="72" cy="42" rx="4" ry="3" fill="#fda4af" />
+                    <!-- Chigüiro Head (Squareish snout) -->
+                    <rect x="30" y="38" width="40" height="38" rx="14" fill="#ca8a04" stroke="#333" stroke-width="2.5"/>
+                    <!-- Snout bottom patch -->
+                    <path d="M 33,62 Q 50,75 67,62 Q 50,68 33,62 Z" fill="#fef08a" stroke="#333" stroke-width="1.5"/>
+                    <!-- Cute Big Eyes -->
+                    <circle cx="43" cy="48" r="5" fill="#000"/>
+                    <circle cx="43" cy="47" r="1.5" fill="#fff"/>
+                    <circle cx="57" cy="48" r="5" fill="#000"/>
+                    <circle cx="57" cy="47" r="1.5" fill="#fff"/>
+                    <!-- Rosy cheeks -->
+                    <circle cx="35" cy="55" r="4" fill="#f43f5e" opacity="0.6"/>
+                    <circle cx="65" cy="55" r="4" fill="#f43f5e" opacity="0.6"/>
+                    <!-- Nose -->
+                    <ellipse cx="50" cy="55" rx="5" ry="3" fill="#1e293b"/>
+                    <!-- Mustache/Teeth -->
+                    <path d="M 46,62 Q 50,59 54,62" stroke="#1e293b" stroke-width="2" fill="none"/>
+                    <rect x="47" y="62" width="6" height="5" fill="#ffffff" stroke="#333" stroke-width="1"/>
+                </svg>
+            </div>
+            
+            <h2 class="font-game text-3xl text-amber-800 mb-1">¡Hola, Amigo!</h2>
+            <p class="text-gray-700 text-sm font-medium mb-6 leading-relaxed">
+                I am <strong class="text-amber-700">Chucho</strong>, your Chigüiro chef! Welcome to my restaurant. 
+                Let's practice <span class="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-bold">A, An, Some, & Any</span> using delicious Colombian food!
+            </p>
+
+            <button onclick="startGame()" class="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white font-game text-xl py-3.5 px-6 rounded-2xl shadow-lg border-b-8 border-amber-700 transition active:scale-95 transform tracking-wide">
+                LET'S PLAY! 🇨🇴
+            </button>
+        </div>
+
+        <!-- Main Interactive Game Board (Hidden Initially) -->
+        <div id="game-board" class="hidden w-full flex flex-col space-y-4">
+            
+            <!-- Instructions and Chucho's Advice Tip -->
+            <div class="bg-white/90 rounded-2xl p-4 shadow-md border-2 border-amber-200 flex items-center space-x-3">
+                <div class="w-12 h-12 bg-yellow-100 rounded-full border border-amber-500 flex-shrink-0 flex items-center justify-center overflow-hidden">
+                    <svg class="w-10 h-10" viewBox="0 0 100 100">
+                        <ellipse cx="28" cy="45" rx="5" ry="3" fill="#a16207" />
+                        <ellipse cx="72" cy="45" rx="5" ry="3" fill="#a16207" />
+                        <rect x="30" y="40" width="40" height="35" rx="12" fill="#ca8a04" stroke="#333" stroke-width="2"/>
+                        <circle cx="43" cy="50" r="4" fill="#000"/><circle cx="57" cy="50" r="4" fill="#000"/>
+                        <ellipse cx="50" cy="56" rx="4" ry="2.5" fill="#1e293b"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="level-title" class="font-game text-base text-amber-900 leading-tight">Level 1</h3>
+                    <p id="level-instruction" class="text-xs text-gray-600 font-bold">Instruction goes here...</p>
+                </div>
+            </div>
+
+            <!-- LEVEL 1: DRAG AND DROP CLASSIFICATION (A / AN / SOME) -->
+            <div id="level-1-container" class="hidden flex flex-col space-y-5">
+                <!-- The Active Card Deck -->
+                <div class="flex justify-center items-center py-2 relative">
+                    <div id="food-card" class="bg-white rounded-3xl p-5 shadow-xl border-4 border-amber-500 max-w-[260px] w-full text-center cursor-grab active:cursor-grabbing transform transition duration-200 hover:scale-105 select-none relative" draggable="true">
+                        <!-- Card Banner Indicator -->
+                        <span id="food-count-type" class="absolute -top-3.5 left-1/2 transform -translate-x-1/2 text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-widest shadow-md text-white bg-amber-500">Singular</span>
+                        
+                        <!-- Food Pictogram / Emoji Frame -->
+                        <div class="w-28 h-28 mx-auto my-2 bg-gradient-to-tr from-amber-50 to-amber-100 rounded-2xl flex items-center justify-center text-6xl shadow-inner border border-amber-200 relative overflow-hidden">
+                            <span id="food-emoji" class="z-10">🫓</span>
+                        </div>
+                        
+                        <h3 id="food-name" class="font-game text-xl text-amber-900 tracking-wide">Arepa</h3>
+                        <p id="food-sentence" class="text-sm text-gray-500 font-medium mt-1">"___ arepa is hot."</p>
+                        
+                        <!-- Tap Helpers for Mobile Learners -->
+                        <div class="mt-4 pt-3 border-t border-gray-100 grid grid-cols-3 gap-1.5 sm:hidden">
+                            <button onclick="selectOption('A')" class="bg-yellow-500 text-white font-game py-1.5 rounded-xl text-xs shadow hover:bg-yellow-600 transition">A</button>
+                            <button onclick="selectOption('An')" class="bg-blue-500 text-white font-game py-1.5 rounded-xl text-xs shadow hover:bg-blue-600 transition">AN</button>
+                            <button onclick="selectOption('Some')" class="bg-red-500 text-white font-game py-1.5 rounded-xl text-xs shadow hover:bg-red-600 transition">SOME</button>
+                        </div>
+                        <p class="text-[10px] text-gray-400 mt-2 hidden sm:block">Drag this card or click a basket below!</p>
+                    </div>
+                </div>
+
+                <!-- Three Baskets -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <!-- Basket "A" -->
+                    <div id="basket-A" class="bg-amber-50 border-2 border-dashed border-amber-400 hover:border-amber-500 hover:bg-amber-100/50 rounded-2xl p-4 text-center flex flex-col items-center justify-center min-h-[120px] cursor-pointer transition-all duration-200" onclick="selectOption('A')">
+                        <span class="text-3xl">🧺</span>
+                        <h4 class="font-game text-2xl text-amber-800 mt-1">A</h4>
+                        <p class="text-[11px] text-amber-700 font-bold mt-0.5">1 thing (Consonant B, C, D...)</p>
+                    </div>
+                    <!-- Basket "An" -->
+                    <div id="basket-An" class="bg-blue-50 border-2 border-dashed border-blue-400 hover:border-blue-500 hover:bg-blue-100/50 rounded-2xl p-4 text-center flex flex-col items-center justify-center min-h-[120px] cursor-pointer transition-all duration-200" onclick="selectOption('An')">
+                        <span class="text-3xl">🧺</span>
+                        <h4 class="font-game text-2xl text-blue-800 mt-1">AN</h4>
+                        <p class="text-[11px] text-blue-700 font-bold mt-0.5">1 thing (Vowel A, E, I, O, U)</p>
+                    </div>
+                    <!-- Basket "Some" -->
+                    <div id="basket-Some" class="bg-red-50 border-2 border-dashed border-red-400 hover:border-red-500 hover:bg-red-100/50 rounded-2xl p-4 text-center flex flex-col items-center justify-center min-h-[120px] cursor-pointer transition-all duration-200" onclick="selectOption('Some')">
+                        <span class="text-3xl">🧺</span>
+                        <h4 class="font-game text-2xl text-red-800 mt-1">SOME</h4>
+                        <p class="text-[11px] text-red-700 font-bold mt-0.5">Plural (2+) or Uncountable (Water, Rice)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LEVEL 2: CONVERSATIONAL BLANK FILLING (A / AN / SOME / ANY) -->
+            <div id="level-2-container" class="hidden flex flex-col space-y-4">
+                <!-- Dialogue Panel -->
+                <div class="bg-white rounded-3xl p-5 shadow-md border-4 border-blue-500 max-w-xl mx-auto w-full">
+                    <div class="flex items-center space-x-2 mb-3">
+                        <div class="bg-blue-100 text-blue-600 rounded-lg py-1 px-3 text-xs font-bold">💬 Roleplay Cafe</div>
+                        <p class="text-[11px] text-gray-400 font-bold">Complete the sentences!</p>
+                    </div>
+                    
+                    <div class="space-y-4" id="dialogue-box">
+                        <!-- Dialogue boxes will be updated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Options grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-lg mx-auto w-full">
+                    <button onclick="submitDialogueAnswer('A')" class="bg-yellow-500 hover:bg-yellow-600 text-white font-game text-lg py-2.5 rounded-xl shadow-md border-b-4 border-yellow-700 active:scale-95 transition">A</button>
+                    <button onclick="submitDialogueAnswer('An')" class="bg-blue-500 hover:bg-blue-600 text-white font-game text-lg py-2.5 rounded-xl shadow-md border-b-4 border-blue-700 active:scale-95 transition">AN</button>
+                    <button onclick="submitDialogueAnswer('Some')" class="bg-green-500 hover:bg-green-600 text-white font-game text-lg py-2.5 rounded-xl shadow-md border-b-4 border-green-700 active:scale-95 transition">SOME</button>
+                    <button onclick="submitDialogueAnswer('Any')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-game text-lg py-2.5 rounded-xl shadow-md border-2 border-rose-400 border-b-4 border-b-rose-500 active:scale-95 transition">ANY</button>
+                </div>
+            </div>
+
+            <!-- LEVEL 3: COUNTABLE VS UNCOUNTABLE -->
+            <div id="level-3-container" class="hidden flex flex-col space-y-4">
+                <div class="bg-gradient-to-r from-teal-500 to-indigo-600 rounded-3xl p-5 text-white text-center shadow-lg relative overflow-hidden">
+                    <h4 class="font-game text-base mb-1 text-teal-100">KITCHEN PANTRY SORT</h4>
+                    <p class="text-[11px] font-bold text-white/90 mb-4">Can you count this ingredient? Yes or No?</p>
+
+                    <!-- Showcase Card -->
+                    <div class="max-w-[200px] mx-auto bg-white text-gray-800 rounded-2xl p-4 shadow-md border-2 border-teal-300 mb-4">
+                        <span id="l3-emoji" class="text-5xl block mb-1">🧂</span>
+                        <h5 id="l3-name" class="font-game text-lg text-slate-800">Salt</h5>
+                        <span id="l3-context" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">Can we count: 1, 2, 3?</span>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-sm mx-auto">
+                        <button onclick="submitL3Answer(true)" class="bg-teal-400 hover:bg-teal-500 text-white font-game text-sm py-3 px-4 rounded-xl border-b-4 border-teal-700 shadow active:scale-95 transition">
+                            🍏 COUNTABLE<br><span class="text-[10px] font-sans font-normal normal-case block mt-0.5">Yes! (1 potato, 2 potatoes)</span>
+                        </button>
+                        <button onclick="submitL3Answer(false)" class="bg-indigo-400 hover:bg-indigo-500 text-white font-game text-sm py-3 px-4 rounded-xl border-b-4 border-indigo-700 shadow active:scale-95 transition">
+                            💧 UNCOUNTABLE<br><span class="text-[10px] font-sans font-normal normal-case block mt-0.5">No! (Water, Sugar, Powder)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feedback Toast Message -->
+            <div id="feedback-panel" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 flex items-start space-x-3 text-emerald-900 animate-pop">
+                <span id="feedback-icon" class="text-2xl mt-0.5">🎉</span>
+                <div>
+                    <h5 id="feedback-heading" class="font-game text-sm uppercase">Excellent!</h5>
+                    <p id="feedback-text" class="text-xs font-semibold leading-relaxed">Explain message here.</p>
+                </div>
+            </div>
+
+            <!-- Skip / Continue Action Bar -->
+            <div class="flex justify-between items-center pt-2">
+                <span id="progress-indicator" class="text-[10px] text-gray-500 font-bold uppercase tracking-widest bg-gray-200/80 px-3 py-1.5 rounded-full">Question 1/5</span>
+                <button id="btn-next" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white font-game py-2 px-5 rounded-xl shadow-md border-b-4 border-emerald-700 transition active:scale-95">
+                    CONTINUE ➡️
+                </button>
+            </div>
+        </div>
+
+        <!-- Results / Completion Screen -->
+        <div id="screen-result" class="hidden bg-white/95 rounded-3xl p-6 md:p-8 shadow-2xl border-4 border-yellow-400 max-w-lg w-full text-center animate-pop relative overflow-hidden">
+            <h2 class="font-game text-3xl text-amber-800 mb-2">Good Job!</h2>
+            <div id="badge-container" class="my-5">
+                <!-- Badges load here -->
+            </div>
+
+            <h3 class="text-lg font-bold text-slate-800 mb-1">CONGRATULATIONS!</h3>
+            <p id="result-description" class="text-xs text-gray-600 font-semibold mb-5 px-4 leading-relaxed">
+                You helped Chucho in the Colombian kitchen! You scored points and learned amazing words!
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 bg-amber-50 rounded-2xl p-3.5 mb-5 border border-amber-100">
+                <div>
+                    <span class="text-[10px] text-gray-400 font-bold uppercase">Final Score</span>
+                    <p id="final-score" class="font-game text-xl text-amber-800">120 pts</p>
+                </div>
+                <div>
+                    <span class="text-[10px] text-gray-400 font-bold uppercase">Accuracy</span>
+                    <p id="final-accuracy" class="font-game text-xl text-blue-800">100%</p>
+                </div>
+            </div>
+
+            <button onclick="resetGame()" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-game text-lg py-3 rounded-xl shadow border-b-4 border-indigo-900 transition active:scale-95">
+                PLAY AGAIN 🔄
+            </button>
+        </div>
+
+        <!-- Game Over Out-of-Hearts Screen -->
+        <div id="screen-gameover" class="hidden bg-white/95 rounded-3xl p-6 shadow-2xl border-4 border-red-500 max-w-lg w-full text-center animate-pop">
+            <span class="text-6xl block mb-3">🥺</span>
+            <h2 class="font-game text-2xl text-red-700 mb-1">Let's Try Again!</h2>
+            <p class="text-xs text-gray-600 font-bold mb-5 leading-relaxed">
+                That's okay! We learn by making mistakes. Try once more with Chef Chucho and get the recipe perfect!
+            </p>
+
+            <button onclick="resetGame()" class="w-full bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white font-game text-lg py-3 rounded-xl shadow border-b-4 border-red-900 transition active:scale-95">
+                TRY AGAIN 🔄
+            </button>
+        </div>
+    </main>
+
+    <!-- Interactive Grammar Guide Sidebar (A2 friendly) -->
+    <div id="grammar-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-pop">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 relative border-4 border-indigo-600 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <button onclick="toggleGrammarHelper()" class="absolute top-3 right-3 text-2xl text-gray-400 hover:text-gray-700 font-bold">✕</button>
+            
+            <div class="text-center mb-4">
+                <span class="text-4xl">📚</span>
+                <h3 class="font-game text-2xl text-indigo-900 mt-1">A2 Grammar Helper</h3>
+                <p class="text-xs text-indigo-600 font-semibold">Easy rules for cooking with English words!</p>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-700">
+                <!-- A Rule -->
+                <div class="p-3 bg-amber-50 rounded-xl border border-amber-200">
+                    <h4 class="font-bold text-amber-800 text-sm flex items-center"><span class="bg-amber-400 text-white px-1.5 py-0.5 rounded mr-1.5">A</span> For 1 thing (Consonants)</h4>
+                    <p class="mt-1 font-semibold text-slate-600">Use when the next word starts with: <b>B, C, D, F, G, L, P...</b></p>
+                    <p class="mt-1 italic text-slate-500">Example: <strong class="text-slate-800">a</strong> banana, <strong class="text-slate-800">a</strong> coffee bean</p>
+                </div>
+
+                <!-- An Rule -->
+                <div class="p-3 bg-blue-50 rounded-xl border border-blue-200">
+                    <h4 class="font-bold text-blue-800 text-sm flex items-center"><span class="bg-blue-400 text-white px-1.5 py-0.5 rounded mr-1.5">AN</span> For 1 thing (Vowels)</h4>
+                    <p class="mt-1 font-semibold text-slate-600">Use when the next word starts with: <b>A, E, I, O, U</b></p>
+                    <p class="mt-1 italic text-slate-500">Example: <strong class="text-slate-800">an</strong> avocado, <strong class="text-slate-800">an</strong> egg</p>
+                </div>
+
+                <!-- Some Rule -->
+                <div class="p-3 bg-red-50 rounded-xl border border-red-200">
+                    <h4 class="font-bold text-red-800 text-sm flex items-center"><span class="bg-red-400 text-white px-1.5 py-0.5 rounded mr-1.5">SOME</span> Positive (+) Sentences</h4>
+                    <p class="mt-1 font-semibold text-slate-600">Use for <b>uncountable</b> (milk, water, rice) or <b>plural</b> (2+ things).</p>
+                    <p class="mt-1 italic text-slate-500">Example: We have <strong class="text-slate-800">some</strong> empanadas (+) / <strong class="text-slate-800">some</strong> water (+)</p>
+                </div>
+
+                <!-- Any Rule -->
+                <div class="p-3 bg-purple-50 rounded-xl border border-purple-200">
+                    <h4 class="font-bold text-purple-800 text-sm flex items-center"><span class="bg-purple-400 text-white px-1.5 py-0.5 rounded mr-1.5">ANY</span> Questions (?) & Negatives (-)</h4>
+                    <p class="mt-1 font-semibold text-slate-600">Use for plurals and uncountables in questions or "don't have" sentences.</p>
+                    <p class="mt-1 italic text-slate-500">Example: Do we have <strong class="text-slate-800">any</strong> cheese? (?) / We don't have <strong class="text-slate-800">any</strong> bread. (-)</p>
+                </div>
+            </div>
+
+            <button onclick="toggleGrammarHelper()" class="mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-game py-2 rounded-xl text-sm shadow transition">
+                GOT IT! 👍
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-3.5 text-center text-[10px] relative z-10 border-t border-slate-800">
+        <p>© 2026 Colombian Grammar Kitchen Adventure. Created with love for English Learners.</p>
+    </footer>
+
+    <script>
+        // Simplified Vocabulary Database tailored to CEFR A2 level
+        const foodDatabase = [
+            {
+                name: "Arepa",
+                emoji: "🫓",
+                level: 1,
+                grammar: "An", // "An arepa"
+                sentence: "___ arepa is baking on the grill.",
+                isCountable: true,
+                colombianDesc: "Arepa: A popular round corn bread from Colombia. Best with butter and cheese!",
+                reason: "starts with the letter 'A' (a vowel), so we use 'An' for one."
+            },
+            {
+                name: "Empanada",
+                emoji: "🥟",
+                level: 1,
+                grammar: "An", // "An empanada"
+                sentence: "I want to eat ___ empanada with spicy sauce.",
+                isCountable: true,
+                colombianDesc: "Empanada: Fried potato and meat pastry. Famous in Colombia!",
+                reason: "starts with the letter 'E' (a vowel), so we use 'An' for one."
+            },
+            {
+                name: "Bandeja Paisa",
+                emoji: "🍛",
+                level: 1,
+                grammar: "A", // "A bandeja paisa"
+                sentence: "Can I please have ___ bandeja paisa?",
+                isCountable: true,
+                colombianDesc: "Bandeja Paisa: A large plate filled with rice, beans, meat, plantain, and egg.",
+                reason: "starts with the letter 'B' (a consonant), so we use 'A' for one."
+            },
+            {
+                name: "Ajiaco (Chicken Soup)",
+                emoji: "🥣",
+                level: 1,
+                grammar: "Some", // Uncountable liquid
+                sentence: "Let's share ___ hot ajiaco soup.",
+                isCountable: false,
+                colombianDesc: "Ajiaco: A traditional hot soup made with chicken, corn, and three kinds of potatoes.",
+                reason: "is a liquid/soup, so we cannot count it. We use 'Some' in (+) sentences."
+            },
+            {
+                name: "Aguacate (Avocado)",
+                emoji: "🥑",
+                level: 1,
+                grammar: "An",
+                sentence: "There is ___ avocado on top of my rice.",
+                isCountable: true,
+                colombianDesc: "Aguacate: Fresh green avocado slice, loved by Colombians.",
+                reason: "starts with 'A' (vowel), so we use 'An' for one."
+            },
+            {
+                name: "Café (Coffee)",
+                emoji: "☕",
+                level: 1,
+                grammar: "Some", // Uncountable liquid
+                sentence: "Chucho loves drinking ___ hot Colombian coffee.",
+                isCountable: false,
+                colombianDesc: "Café: Sweet and rich mountain coffee grown in Colombia.",
+                reason: "is a liquid, so it is uncountable. We use 'Some' in (+) sentences."
+            },
+            {
+                name: "Buñuelos (Cheese Balls)",
+                emoji: "🧆", // plural balls
+                level: 1,
+                grammar: "Some", // Plural
+                sentence: "We should buy ___ sweet buñuelos for breakfast.",
+                isCountable: true,
+                colombianDesc: "Buñuelos: Golden cheese dough balls, super soft and crispy.",
+                reason: "is plural (more than one cheese ball), so we use 'Some' in (+) sentences."
+            },
+            {
+                name: "Pandebono (Cheese Bread)",
+                emoji: "🥯",
+                level: 1,
+                grammar: "A",
+                sentence: "I ordered ___ fresh pandebono.",
+                isCountable: true,
+                colombianDesc: "Pandebono: Soft Colombian cheese bread baked hot.",
+                reason: "starts with the letter 'P' (consonant), so we use 'A' for one."
+            }
+        ];
+
+        // Level 2 Dialogues tailored with simple A2 vocabulary and structural indicators
+        const dialogueQuestions = [
+            {
+                dialogue: "Chucho: \"Do we have <span class='text-purple-600 font-bold'>(?)</span> ____ cheese for the chocolate soup?\"<br>Waiter: \"Yes, we have some!\"",
+                answer: "Any",
+                reason: "This is a QUESTION (?), so we must use 'Any' with uncountable things like cheese."
+            },
+            {
+                dialogue: "Customer: \"Excuse me, I am hungry. I would like to order <span class='text-amber-600 font-bold'>(1)</span> ____ empanada.\"",
+                answer: "An",
+                reason: "Empanada starts with the vowel 'E' and is only ONE (1) empanada."
+            },
+            {
+                dialogue: "Chucho: \"Oh no! We don't have <span class='text-rose-600 font-bold'>(-)</span> ____ sugar to make lemonade!\"",
+                answer: "Any",
+                reason: "This is a NEGATIVE (-) sentence, so we use 'Any' with uncountable things."
+            },
+            {
+                dialogue: "Customer: \"I'm ready! Can I have <span class='text-green-600 font-bold'>(+)</span> ____ sweet buñuelos, please?\"",
+                answer: "Some",
+                reason: "This is a positive request, and buñuelos is plural, so we use 'Some'!"
+            },
+            {
+                dialogue: "Chucho: \"Look! There is <span class='text-amber-600 font-bold'>(1)</span> ____ delicious bandeja paisa plate on table five.\"",
+                answer: "A",
+                reason: "Bandeja paisa starts with 'B' (consonant) and is singular, so we say 'A'."
+            }
+        ];
+
+        // Level 3 ingredients
+        const l3Ingredients = [
+            { name: "Salt (Sal)", emoji: "🧂", isCountable: false, explanation: "Salt is a powder. You cannot count individual grains. It is UNCOUNTABLE!" },
+            { name: "Potato (Papa)", emoji: "🥔", isCountable: true, explanation: "You can count them: 1 potato, 2 potatoes. They are COUNTABLE!" },
+            { name: "Water (Agua)", emoji: "💧", isCountable: false, explanation: "Water is a liquid. We cannot count 'one water'. It is UNCOUNTABLE!" },
+            { name: "Banana (Banano)", emoji: "🍌", isCountable: true, explanation: "You can count bananas easily (1, 2, 3 bananos). They are COUNTABLE!" },
+            { name: "Rice (Arroz)", emoji: "🍚", isCountable: false, explanation: "Rice consists of thousands of tiny grains. We treat it as UNCOUNTABLE." },
+            { name: "Egg (Huevo)", emoji: "🥚", isCountable: true, explanation: "Eggs are easy to count (1 egg, 2 eggs). They are COUNTABLE!" }
+        ];
+    </script>
+
+    <script>
+        // Game State Variables
+        let currentLevel = 1;
+        let score = 0;
+        let lives = 3;
+        let currentQuestionIdx = 0;
+        let activeCardData = null;
+        let levelQuestionsList = [];
+        let audioEnabled = true;
+
+        // Elements
+        const welcomeScreen = document.getElementById('screen-welcome');
+        const gameBoard = document.getElementById('game-board');
+        const resultScreen = document.getElementById('screen-result');
+        const gameoverScreen = document.getElementById('screen-gameover');
+        const grammarModal = document.getElementById('grammar-modal');
+        
+        const heartsContainer = document.getElementById('hearts-container');
+        const scoreText = document.getElementById('score-text');
+        const levelTitle = document.getElementById('level-title');
+        const levelInstruction = document.getElementById('level-instruction');
+        const progressIndicator = document.getElementById('progress-indicator');
+        const btnNext = document.getElementById('btn-next');
+        const feedbackPanel = document.getElementById('feedback-panel');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackHeading = document.getElementById('feedback-heading');
+        const feedbackText = document.getElementById('feedback-text');
+
+        // Level 1 Elements
+        const l1Container = document.getElementById('level-1-container');
+        const foodCard = document.getElementById('food-card');
+        const foodEmoji = document.getElementById('food-emoji');
+        const foodName = document.getElementById('food-name');
+        const foodSentence = document.getElementById('food-sentence');
+        const foodCountType = document.getElementById('food-count-type');
+
+        // Level 2 Elements
+        const l2Container = document.getElementById('level-2-container');
+        const dialogueBox = document.getElementById('dialogue-box');
+
+        // Level 3 Elements
+        const l3Container = document.getElementById('level-3-container');
+        const l3Emoji = document.getElementById('l3-emoji');
+        const l3Name = document.getElementById('l3-name');
+        const l3Context = document.getElementById('l3-context');
+
+        // Set up Event Listeners on Load
+        window.onload = function() {
+            setupDragAndDrop();
+        }
+
+        // Toggle Sound Effects
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const audioBtn = document.getElementById('audio-btn');
+            audioBtn.innerText = audioEnabled ? '🔊' : '🔇';
+            playSound('click');
+        }
+
+        // Toggle simplified Grammar Helper Modal
+        function toggleGrammarHelper() {
+            playSound('click');
+            grammarModal.classList.toggle('hidden');
+        }
+
+        // Update Lives and Score Dashboard
+        function updateStatsUI() {
+            scoreText.innerText = score.toString().padStart(3, '0');
+            heartsContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < lives) {
+                    heartsContainer.innerHTML += '<span>❤️</span>';
+                } else {
+                    heartsContainer.innerHTML += '<span class="opacity-20">🖤</span>';
+                }
+            }
+        }
+
+        // Start New Adventure
+        function startGame() {
+            playSound('click');
+            welcomeScreen.classList.add('hidden');
+            gameBoard.classList.remove('hidden');
+            resultScreen.classList.add('hidden');
+            gameoverScreen.classList.add('hidden');
+
+            score = 0;
+            lives = 3;
+            currentLevel = 1;
+            currentQuestionIdx = 0;
+            
+            updateStatsUI();
+            startLevel1();
+        }
+
+        // LEVEL 1: Basket Sorting
+        function startLevel1() {
+            currentLevel = 1;
+            levelTitle.innerText = "Level 1: The Arepa Market (A/An/Some)";
+            levelInstruction.innerText = "Drag the card or tap a basket to match with the correct word!";
+            
+            // Randomize and select 5 questions
+            levelQuestionsList = foodDatabase.sort(() => Math.random() - 0.5).slice(0, 5);
+
+            l1Container.classList.remove('hidden');
+            l2Container.classList.add('hidden');
+            l3Container.classList.add('hidden');
+
+            loadLevel1Question();
+        }
+
+        function loadLevel1Question() {
+            feedbackPanel.classList.add('hidden');
+            btnNext.classList.add('hidden');
+            
+            if (currentQuestionIdx >= levelQuestionsList.length) {
+                currentQuestionIdx = 0;
+                startLevel2();
+                return;
+            }
+
+            progressIndicator.innerText = `Level 1: Food ${currentQuestionIdx + 1}/${levelQuestionsList.length}`;
+            activeCardData = levelQuestionsList[currentQuestionIdx];
+
+            // Setup Card Graphics
+            foodEmoji.innerText = activeCardData.emoji;
+            foodName.innerText = activeCardData.name;
+            foodSentence.innerHTML = activeCardData.sentence.replace("___", "<strong class='text-blue-600 font-bold'>___</strong>");
+            
+            // Singular/Plural/Uncountable tag colors
+            if (activeCardData.grammar === 'Some') {
+                if (activeCardData.isCountable) {
+                    foodCountType.innerText = "Plural (Many)";
+                    foodCountType.className = "absolute -top-3.5 left-1/2 transform -translate-x-1/2 bg-purple-600 text-white text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-widest shadow-md";
+                } else {
+                    foodCountType.innerText = "Uncountable (Liquid/Mass)";
+                    foodCountType.className = "absolute -top-3.5 left-1/2 transform -translate-x-1/2 bg-blue-500 text-white text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-widest shadow-md";
+                }
+            } else {
+                foodCountType.innerText = "Singular (Only 1)";
+                foodCountType.className = "absolute -top-3.5 left-1/2 transform -translate-x-1/2 bg-amber-500 text-white text-[10px] px-3 py-1 rounded-full font-bold uppercase tracking-widest shadow-md";
+            }
+
+            foodCard.classList.remove('animate-shake');
+            foodCard.style.opacity = '1';
+            foodCard.style.transform = 'none';
+        }
+
+        // Configure Drag-and-drop mechanics
+        function setupDragAndDrop() {
+            foodCard.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', activeCardData.grammar);
+                foodCard.classList.add('opacity-50');
+            });
+
+            foodCard.addEventListener('dragend', () => {
+                foodCard.classList.remove('opacity-50');
+            });
+
+            const baskets = ['basket-A', 'basket-An', 'basket-Some'];
+            baskets.forEach(id => {
+                const zone = document.getElementById(id);
+                
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+
+                zone.addEventListener('dragleave', () => {
+                    zone.classList.remove('drag-over');
+                });
+
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    const targetValue = id.replace('basket-', '');
+                    checkL1Answer(targetValue);
+                });
+            });
+        }
+
+        // Select option on mobile tap
+        function selectOption(selected) {
+            playSound('click');
+            if (btnNext.classList.contains('hidden')) { 
+                checkL1Answer(selected);
+            }
+        }
+
+        function checkL1Answer(selectedAnswer) {
+            const correctAnswer = activeCardData.grammar;
+            
+            if (selectedAnswer.toLowerCase() === correctAnswer.toLowerCase()) {
+                playSound('success');
+                score += 10;
+                showFeedback(true, `Super!`, `Yes! We say: <span class='bg-emerald-200 px-1 py-0.5 rounded font-bold'>${correctAnswer}</span> ${activeCardData.name.toLowerCase()} because it ${activeCardData.reason}<br><span class="text-[11px] block mt-1.5 text-emerald-800 italic font-bold">🇨🇴 Tip: ${activeCardData.colombianDesc}</span>`);
+            } else {
+                playSound('error');
+                lives--;
+                showFeedback(false, `Keep Trying!`, `Not quite. We say: <span class='bg-rose-200 px-1 py-0.5 rounded font-bold'>${correctAnswer}</span> because ${activeCardData.name} ${activeCardData.reason}`);
+                foodCard.classList.add('animate-shake');
+                setTimeout(() => foodCard.classList.remove('animate-shake'), 400);
+            }
+            
+            updateStatsUI();
+            
+            if (lives <= 0) {
+                showGameOver();
+            } else {
+                btnNext.classList.remove('hidden');
+                btnNext.onclick = () => {
+                    currentQuestionIdx++;
+                    loadLevel1Question();
+                };
+            }
+        }
+
+        // LEVEL 2: Conversations
+        function startLevel2() {
+            currentLevel = 2;
+            levelTitle.innerText = "Level 2: The Roleplay Café (A/An/Some/Any)";
+            levelInstruction.innerText = "Complete the food dialogue! Look out for questions (?) or negatives (-).";
+            
+            levelQuestionsList = dialogueQuestions.sort(() => Math.random() - 0.5);
+
+            l1Container.classList.add('hidden');
+            l2Container.classList.remove('hidden');
+            l3Container.classList.add('hidden');
+
+            loadLevel2Question();
+        }
+
+        function loadLevel2Question() {
+            feedbackPanel.classList.add('hidden');
+            btnNext.classList.add('hidden');
+
+            if (currentQuestionIdx >= levelQuestionsList.length) {
+                currentQuestionIdx = 0;
+                startLevel3();
+                return;
+            }
+
+            progressIndicator.innerText = `Level 2: Talk ${currentQuestionIdx + 1}/${levelQuestionsList.length}`;
+            activeCardData = levelQuestionsList[currentQuestionIdx];
+
+            // Draw clean talk-bubble with simple styling
+            dialogueBox.innerHTML = `
+                <div class="flex items-start space-x-3 animate-pop">
+                    <div class="bg-indigo-500 text-white rounded-full p-2.5 text-xs font-bold flex-shrink-0">🍽️</div>
+                    <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100 flex-grow">
+                        <p class="text-slate-700 text-sm md:text-base leading-relaxed">
+                            ${activeCardData.dialogue.replace("____", "<span class='inline-block w-16 border-b-2 border-dashed border-indigo-500 text-center font-bold text-indigo-600 bg-white/85 px-1 py-0.5' id='dialogue-blank'>?</span>")}
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function submitDialogueAnswer(answer) {
+            playSound('click');
+            if (!btnNext.classList.contains('hidden')) return;
+
+            const correctAnswer = activeCardData.answer;
+            const blank = document.getElementById('dialogue-blank');
+
+            if (answer.toLowerCase() === correctAnswer.toLowerCase()) {
+                playSound('success');
+                score += 15;
+                if (blank) {
+                    blank.innerText = correctAnswer;
+                    blank.className = "inline-block w-16 border-b-2 text-center font-bold text-emerald-600 bg-emerald-100 px-1 py-0.5";
+                }
+                showFeedback(true, "Amazing!", `Yes! "${correctAnswer}" is perfect here. ${activeCardData.reason}`);
+            } else {
+                playSound('error');
+                lives--;
+                if (blank) {
+                    blank.innerText = answer;
+                    blank.className = "inline-block w-16 border-b-2 text-center font-bold text-red-600 bg-red-100 px-1 py-0.5 animate-shake";
+                }
+                showFeedback(false, "Oh! Let's check why:", `The correct answer is "${correctAnswer}". ${activeCardData.reason}`);
+            }
+
+            updateStatsUI();
+
+            if (lives <= 0) {
+                showGameOver();
+            } else {
+                btnNext.classList.remove('hidden');
+                btnNext.onclick = () => {
+                    currentQuestionIdx++;
+                    loadLevel2Question();
+                };
+            }
+        }
+
+        // LEVEL 3: Countable / Uncountable
+        function startLevel3() {
+            currentLevel = 3;
+            levelTitle.innerText = "Level 3: Food Sorting Time!";
+            levelInstruction.innerText = "Decide if we can count each food item! Let's go!";
+            
+            levelQuestionsList = l3Ingredients.sort(() => Math.random() - 0.5);
+
+            l1Container.classList.add('hidden');
+            l2Container.classList.add('hidden');
+            l3Container.classList.remove('hidden');
+
+            loadLevel3Question();
+        }
+
+        function loadLevel3Question() {
+            feedbackPanel.classList.add('hidden');
+            btnNext.classList.add('hidden');
+
+            if (currentQuestionIdx >= levelQuestionsList.length) {
+                showVictory();
+                return;
+            }
+
+            progressIndicator.innerText = `Level 3: Ingredient ${currentQuestionIdx + 1}/${levelQuestionsList.length}`;
+            activeCardData = levelQuestionsList[currentQuestionIdx];
+
+            l3Emoji.innerText = activeCardData.emoji;
+            l3Name.innerText = activeCardData.name;
+        }
+
+        function submitL3Answer(isCountableSelected) {
+            playSound('click');
+            if (!btnNext.classList.contains('hidden')) return;
+
+            const isCorrect = isCountableSelected === activeCardData.isCountable;
+
+            if (isCorrect) {
+                playSound('success');
+                score += 15;
+                showFeedback(true, "Splendid!", `Correct! ${activeCardData.name} is ${activeCardData.isCountable ? 'COUNTABLE' : 'UNCOUNTABLE'}. ${activeCardData.explanation}`);
+            } else {
+                playSound('error');
+                lives--;
+                showFeedback(false, "Let's learn:", `${activeCardData.name} is ${activeCardData.isCountable ? 'COUNTABLE' : 'UNCOUNTABLE'}. ${activeCardData.explanation}`);
+            }
+
+            updateStatsUI();
+
+            if (lives <= 0) {
+                showGameOver();
+            } else {
+                btnNext.classList.remove('hidden');
+                btnNext.onclick = () => {
+                    currentQuestionIdx++;
+                    loadLevel3Question();
+                };
+            }
+        }
+
+        // Helper to output feedback boxes
+        function showFeedback(isSuccess, heading, bodyText) {
+            feedbackPanel.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-400', 'text-emerald-900', 'bg-rose-50', 'border-rose-400', 'text-rose-900');
+            
+            if (isSuccess) {
+                feedbackPanel.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-900');
+                feedbackIcon.innerText = "🎉";
+                feedbackHeading.innerText = heading;
+                feedbackText.innerHTML = bodyText;
+            } else {
+                feedbackPanel.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-900');
+                feedbackIcon.innerText = "💡";
+                feedbackHeading.innerText = heading;
+                feedbackText.innerHTML = bodyText;
+            }
+        }
+
+        // Show Game Over UI
+        function showGameOver() {
+            playSound('error');
+            gameBoard.classList.add('hidden');
+            gameoverScreen.classList.remove('hidden');
+        }
+
+        // Show Victory Screen & Badges
+        function showVictory() {
+            playSound('victory');
+            gameBoard.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const totalQuestionsAttempted = levelQuestionsList.length + 5 + 5; 
+            const mistakes = 3 - lives;
+            const accuracy = Math.round(((totalQuestionsAttempted - mistakes) / totalQuestionsAttempted) * 100);
+
+            document.getElementById('final-score').innerText = `${score} pts`;
+            document.getElementById('final-accuracy').innerText = `${accuracy}%`;
+
+            const badgeContainer = document.getElementById('badge-container');
+            let badgeHtml = '';
+            let titleDesc = '';
+
+            if (score >= 180) {
+                badgeHtml = `
+                    <div class="w-28 h-28 mx-auto bg-yellow-100 rounded-full border-4 border-yellow-400 flex items-center justify-center text-5xl shadow-xl animate-float relative">
+                        👑
+                        <span class="absolute -bottom-2 bg-yellow-400 text-amber-950 px-3 py-1 rounded-full font-game text-[9px] tracking-wider whitespace-nowrap">SUPREME CO-CHEF</span>
+                    </div>
+                `;
+                titleDesc = "Incredible! You made almost no mistakes. Chef Chucho is so proud of you! You are a master at A/An/Some/Any.";
+            } else if (score >= 120) {
+                badgeHtml = `
+                    <div class="w-28 h-28 mx-auto bg-blue-100 rounded-full border-4 border-blue-400 flex items-center justify-center text-5xl shadow-xl animate-float relative">
+                        🍛
+                        <span class="absolute -bottom-2 bg-blue-400 text-white px-3 py-1 rounded-full font-game text-[9px] tracking-wider whitespace-nowrap">AREPA HERO</span>
+                    </div>
+                `;
+                titleDesc = "Well done! Your English grammar is looking great and you understand food words! Let's eat some delicious arepas.";
+            } else {
+                badgeHtml = `
+                    <div class="w-28 h-28 mx-auto bg-red-100 rounded-full border-4 border-red-400 flex items-center justify-center text-5xl shadow-xl animate-float relative">
+                        🥟
+                        <span class="absolute -bottom-2 bg-red-400 text-white px-3 py-1 rounded-full font-game text-[9px] tracking-wider whitespace-nowrap">EMPANADA FAN</span>
+                    </div>
+                `;
+                titleDesc = "Good try! You made a few grammar mistakes, but you finished the game! Play again to make your score even higher.";
+            }
+
+            badgeContainer.innerHTML = badgeHtml;
+            document.getElementById('result-description').innerText = titleDesc;
+
+            launchConfetti();
+        }
+
+        // Launch Confetti animation
+        function launchConfetti() {
+            const colors = ['#fbbf24', '#3b82f6', '#ef4444', '#10b981', '#a855f7'];
+            for (let i = 0; i < 70; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = -10 - Math.random() * 20 + 'px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                
+                const duration = 2 + Math.random() * 3;
+                const size = 5 + Math.random() * 8;
+                confetti.style.width = size + 'px';
+                confetti.style.height = size + 'px';
+                confetti.style.animationDuration = duration + 's';
+                
+                document.body.appendChild(confetti);
+
+                setTimeout(() => {
+                    confetti.remove();
+                }, duration * 1000);
+            }
+        }
+
+        function resetGame() {
+            playSound('click');
+            const oldConfetti = document.querySelectorAll('.confetti');
+            oldConfetti.forEach(c => c.remove());
+            startGame();
+        }
+    </script>
+</body>
+</html>
